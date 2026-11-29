@@ -14,6 +14,7 @@ AIエンジニアリング実践講座（AIE2026）の演習と宿題で使う�
 | GitHub Copilot（Free でよい） | コードの補完とチャット | Free は補完・チャットの回数に月の上限があります |
 | Gemini API（Google AI Studio の無料枠） | LLM の呼び出し。**個人**の Google アカウントでキーを発行し、Codespaces secret `GEMINI_API_KEY` で渡します | 無料枠には 1 分あたり・1 日あたりの上限があります（下の「前提と制約」） |
 | Google Colab（T4 GPU、無料枠） | 第2回の LoRA 学習だけに使います | GPU の利用時間に上限があります。終わったらランタイムを削除してください |
+| AWS アカウント（運営が配布） | 第7回のデプロイに使います。`aws sso login` でログインします | 作ったリソースには料金がかかります。**演習・宿題が終わったら片付けてください**（Codespaces を止めても AWS の料金は止まりません） |
 
 自分の PC で動かす場合は、Python 3.12 と [uv](https://docs.astral.sh/uv/) を入れて `uv sync --frozen` を実行し、環境変数 `GEMINI_API_KEY` を設定してください。
 プロジェクト直下の `.env` に `GEMINI_API_KEY=発行したキー` を保存しても使えます。`.env` は実行時に自動で読み込まれるため、`uv run` に `--env-file .env` を付ける必要はありません。すでに設定されている環境変数が優先されます。
@@ -129,10 +130,26 @@ uv run python -m app.agent --tree-topics --trace "LoRAは何を固定し何を�
 
 `--tree` は元の目次、`--tree-topics` は講義・章の候補に「主な用語」を付けた目次です。用語は `graph.json` の `mentions` の関係から、配下の何ページで言及されるかを集計し、上位12語を返します。重複する関係は1ページにつき1回と数え、同数なら用語ID順にします。対象は第1〜3回に限定し、候補のページ本文や検索DBは変更しません。2つのTreeモードでは指示文・ツール名・引数をそろえ、目次の候補に付ける情報だけを変えます。traceにも候補の主な用語を表示します。
 
+## 第7回：チャットアプリを AWS にデプロイする
+
+演習・宿題の手順は [lectures/07/problem.md](lectures/07/problem.md)、結果の記入先は [lectures/07/answer.md](lectures/07/answer.md) です。
+
+[simplechat/](simplechat/) の、Amazon Bedrock を使うチャットアプリを、Terraform で自分の AWS アカウントにデプロイします。Terraform と AWS CLI は Codespaces に入っています（第7回の更新を取り込んだあと、Codespace の Rebuild Container が必要です）。
+
+```bash
+aws sts get-caller-identity                 # 実行先の確認
+./simplechat/scripts/setup-state-bucket.sh  # state を保存する S3 バケットの作成
+cd simplechat/terraform
+terraform init -backend-config=backend.hcl
+terraform plan -out=day7.tfplan
+```
+
+アプリの構成とコマンドの一覧は [simplechat/README.md](simplechat/README.md) にあります。
+
 ## 構成
 
 ```
-.devcontainer/   Codespaces の環境定義（Python 3.12、uv、Node.js。起動時に uv sync --frozen）
+.devcontainer/   Codespaces の環境定義（Python 3.12、uv、Node.js、Terraform、AWS CLI。起動時に uv sync --frozen）
 .github/workflows/test.yml  PR ごとにテストを実行（fork では Actions タブで有効化が必要）
 app/
   config.py      モデル名とAPIキーの読み込み
@@ -160,6 +177,11 @@ notebooks/       第2回：Google Colab で動かす LoRA のノートブック�
 scripts/
   build_rag_index.py 第5回：教材を埋め込み、検索DBを作成する
   make_sft_dataset.py 第2回：学習データの準備
+simplechat/      第7回：AWS にデプロイするチャットアプリ
+  frontend/      画面（React）
+  lambda/        API の処理（Bedrock を呼び出す。Python）
+  terraform/     AWS のリソースの定義（Terraform）
+  scripts/       Terraform の state を保存する S3 バケットの作成・削除
 tests/           テスト（APIキー不要）
 pyproject.toml / uv.lock  依存パッケージとその固定版
 ```
