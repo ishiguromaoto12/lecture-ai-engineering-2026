@@ -6,12 +6,13 @@ import pytest
 from glossary_abstention import build_augmented_records, review_rows, reviewed_summary, augment_observations
 
 ROOT = Path(__file__).resolve().parents[4]
+EXPERIMENT_INPUTS = ROOT / 'lectures/02/experiments/glossary/abstention20/inputs'
 
 
 def test_abstention_training_never_uses_evaluation_terms():
-    glossary = json.loads((ROOT / 'data/glossary.json').read_text())
-    records = [json.loads(line) for line in (ROOT / 'lectures/02/experiments/glossary/glossary_sft.jsonl').read_text().splitlines()]
-    questions = json.loads((ROOT / 'lectures/02/experiments/glossary/evaluation.json').read_text())
+    glossary = json.loads((EXPERIMENT_INPUTS / 'glossary.json').read_text())
+    records = [json.loads(line) for line in (EXPERIMENT_INPUTS / 'glossary_sft.jsonl').read_text().splitlines()]
+    questions = json.loads((EXPERIMENT_INPUTS / 'evaluation.json').read_text())
     result, additions = build_augmented_records(records, glossary, questions)
     assert len(result) == 132 and len(additions) == 16
     assert result[:116] == records
