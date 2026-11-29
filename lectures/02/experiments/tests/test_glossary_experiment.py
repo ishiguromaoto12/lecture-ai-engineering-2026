@@ -15,14 +15,23 @@ import glossary_experiment as experiment
 
 
 ROOT = Path(__file__).resolve().parents[4]
+# 5/20エポックの実験と同じ58語・116例・15問。教材側の更新とは分ける。
+EXPERIMENT_INPUTS = ROOT / "lectures/02/experiments/glossary/abstention20/inputs"
 
 
 @pytest.fixture
 def inputs(tmp_path):
-    shutil.copy2(ROOT / "data/glossary.json", tmp_path / "glossary.json")
-    for name in ["glossary_sft.jsonl", "evaluation.json"]:
-        shutil.copy2(ROOT / "lectures/02/experiments/glossary" / name, tmp_path / name)
+    for name in ["glossary.json", "glossary_sft.jsonl", "evaluation.json"]:
+        shutil.copy2(EXPERIMENT_INPUTS / name, tmp_path / name)
     return experiment.load_inputs(tmp_path)
+
+
+@pytest.mark.parametrize("run", ["epochs5", "epochs20_with_reference"])
+def test_experiment_inputs_match_recorded_hashes(run):
+    result = json.loads((ROOT / "lectures/02/experiments/glossary" / run / "result.json").read_text())
+    recorded = result["dataset"]["input_sha256"]
+    for name in ["glossary.json", "glossary_sft.jsonl", "evaluation.json"]:
+        assert hashlib.sha256((EXPERIMENT_INPUTS / name).read_bytes()).hexdigest() == recorded[name]
 
 
 def test_questions_keep_training_repetition_and_unseen_wording_separate(inputs):
