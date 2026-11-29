@@ -12,27 +12,39 @@
 共通の手順で使えるようになる。
 """
 
+# MCPクライアントがJSON設定に基づき、このサーバーを別プロセスとして起動する。
+
 import argparse
 
 from mcp.server.mcpserver import MCPServer
 
 from app import tools
 
+# 用語集のMCPサーバーを、プログラムの中で用意する部分
 # サーバーの名前と説明。クライアントに表示される（設定ファイル側のキー "glossary" とは別物）
 server = MCPServer(
     "aie2026-glossary",
     instructions="AIE2026（AIエンジニアリング実践講座）の用語集と各回の要点を提供する。",
 )
 
+# 先ほど用意した server に、公開するツールを3つ登録する処理
 # 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
+# tools.py にある search_glossary 関数を、「このMCPサーバーで使えるツール」として登録
 server.tool()(tools.search_glossary)
 
-# TODO(宿題・基礎): get_lecture_summary も公開しよう
+# 宿題・基礎: get_lecture_summary も公開する
+# 同じように、講義の要点を返す get_lecture_summary 関数も登録
+server.tool()(tools.get_lecture_summary)
+# make_quiz をMCPのツールとして公開
+server.tool()(tools.make_quiz)
 
 
+# コマンドの指定を読み取り、通信方法を選んでMCPサーバーを起動する部分
 def main() -> None:
     parser = argparse.ArgumentParser(description="用語集 MCP サーバー")
-    parser.add_argument("--http", action="store_true", help="Streamable HTTP で起動する（既定は stdio）")
+    parser.add_argument(
+        "--http", action="store_true", help="Streamable HTTP で起動する（既定は stdio）"
+    )
     args = parser.parse_args()
     if args.http:
         print("MCP サーバーを http://127.0.0.1:8000/mcp で起動します（Ctrl+C で停止）")
