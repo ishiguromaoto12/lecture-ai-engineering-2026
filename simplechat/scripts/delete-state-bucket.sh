@@ -55,9 +55,11 @@ for KIND in Versions DeleteMarkers; do
     COUNT="$(aws s3api list-object-versions --bucket "${BUCKET}" --max-items 500 \
       --query "length(${KIND} || \`[]\`)" --output text)"
     [ "${COUNT}" = "0" ] && break
-    aws s3api delete-objects --bucket "${BUCKET}" --delete "$(aws s3api list-object-versions \
+    # macOS 標準の Bash 3.2 でもクエリを一つの引数として渡すため、JSON を先に取得する。
+    DELETE_PAYLOAD=$(aws s3api list-object-versions \
       --bucket "${BUCKET}" --max-items 500 \
-      --query "{Objects: ${KIND}[].{Key: Key, VersionId: VersionId}, Quiet: \`true\`}" --output json)" >/dev/null
+      --query "{Objects: ${KIND}[].{Key: Key, VersionId: VersionId}, Quiet: \`true\`}" --output json)
+    aws s3api delete-objects --bucket "${BUCKET}" --delete "${DELETE_PAYLOAD}" >/dev/null
     echo "${KIND}: ${COUNT} 件を削除しました。"
   done
 done
