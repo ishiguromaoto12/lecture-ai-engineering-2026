@@ -57,3 +57,16 @@ Codex が `app/gate.py` に「出典のページ」の判定を追加した。�
 Codex が `gemini-3.5-flash-lite` と評価セット v1 で同じ3問を再実行した。MLflow の「ルールを追加」では、新しいルールも品質ゲート全体も3/3問が合格した。検索エラーは0件、1問あたりのモデル応答は2回、回答時間は平均2.50秒だった。LoRA の回答が挙げた第2回の51・52ページは、どちらも実際の検索結果に含まれていた。
 
 このルールで確認できるのは、出典の回とページ番号が検索結果に含まれていることまで。回答の説明がそのページの本文で裏付けられるかは、別の評価が必要になる。
+
+### 発展
+
+受講者が講座のひな形を `.github/workflows/gate.yml` に置き、自分の fork の `lec08` に push した。GitHub Actions が PR の作成・更新時に品質ゲートを実行するようにし、段階1用の `GEMINI_API_KEY` はリポジトリの Actions Secret に登録した。Codex が `lec08-gate-test` で出典の指示を1行削除し、受講者がコミットして `lec08` 宛ての確認用 PR を作った。 [確認用 PR #10](https://github.com/ishiguromaoto12/lecture-ai-engineering-2026/pull/10)
+
+| PR の状態 | 段階0の通常テスト | 段階1の合格数 | Actions の結果 |
+| --- | --- | --- | --- |
+| 出典の指示を削除（`c410756`） | 88件合格 | 0/3 | [不合格](https://github.com/ishiguromaoto12/lecture-ai-engineering-2026/actions/runs/49106055841) |
+| `git revert` で指示を復元（`7248263`） | 88件合格 | 3/3 | [合格](https://github.com/ishiguromaoto12/lecture-ai-engineering-2026/actions/runs/49106256509) |
+
+両方の実行で `gemini-3.5-flash-lite` と評価セット v1 を使った。指示を削除した回も3問すべてで検索に成功したが、指定形式の出典・根拠の回・出典のページのチェックで不合格になった。受講者が指示を戻して push すると同じ PR で Actions が再実行され、Codex が全問合格をログで確認した。確認後、受講者は PR をマージせずに閉じた。
+
+通常テストが通る場合でも、回答を作って確認する段階1で出典の変化を検出し、PR のチェック結果に反映できた。変更を取り込む前に、どの段階で何が落ちたかをログで確認できる。
